@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "platform": {
+      "command": "node",
+      "args": ["../platform-mcp/src/server.js"],
+      "env": {
+        "AGENT_ID": "spiffe://demo.internal/agent/claude-code",
+        "PLATFORM_KUBECONFIG": "${HOME}/.kube/platform-mcp.yaml",
+        "DEMO_USER": "danilo"
+      }
+    }
+  }
+}

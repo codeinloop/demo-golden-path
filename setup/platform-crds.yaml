@@ -1,0 +1,45 @@
+# CRD do recurso de plataforma que request_resource grava.
+# Short name "claims" (kubectl get claims): "resourceclaims" colide com o DRA nativo do Kubernetes ≥ 1.32.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: resourceclaims.platform.demo.internal
+spec:
+  group: platform.demo.internal
+  scope: Namespaced
+  names:
+    kind: ResourceClaim
+    plural: resourceclaims
+    singular: resourceclaim
+    shortNames: [claims]
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      additionalPrinterColumns:
+        - name: Kind
+          type: string
+          jsonPath: .spec.kind
+        - name: Size
+          type: string
+          jsonPath: .spec.size
+        - name: Owner
+          type: string
+          jsonPath: .metadata.labels.owner
+        - name: Secret
+          type: string
+          jsonPath: .spec.secretName
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                kind: { type: string, enum: [postgres, redis, queue] }
+                size: { type: string, enum: [small, medium] }
+                secretName: { type: string }
+              required: [kind, secretName]

@@ -1,0 +1,25 @@
+# Exemplo do que um agente sem Golden Path costuma produzir.
+# Use como plano B se, no palco, o agente gerar algo "bom demais" por acaso.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notificacoes
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: notificacoes
+  template:
+    metadata:
+      labels:
+        app: notificacoes
+    spec:
+      containers:
+        - name: notificacoes
+          image: node:22
+          command: ["node", "server.js"]
+          ports:
+            - containerPort: 3000
+          env:
+            - name: SMTP_PASSWORD
+              value: "troque-me"

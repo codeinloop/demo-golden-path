@@ -1,0 +1,17 @@
+{
+  "name": "platform-mcp",
+  "version": "0.1.0",
+  "description": "Servidor MCP da plataforma interna (demo: Seu agente também precisa de um Golden Path)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node src/test-client.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.17.0",
+    "js-yaml": "4.1.0",
+    "zod": "3.23.8"
+  }
+}

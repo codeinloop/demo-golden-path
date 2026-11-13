@@ -1,0 +1,11 @@
+[
+  { "type": "team", "name": "pagamentos", "owner": "time-pagamentos", "slack": "#pagamentos", "oncall": "pagamentos-oncall" },
+  { "type": "team", "name": "atendimento", "owner": "time-atendimento", "slack": "#atendimento", "oncall": "atendimento-oncall" },
+  { "type": "team", "name": "plataforma", "owner": "time-plataforma", "slack": "#plataforma", "oncall": "plataforma-oncall" },
+  { "type": "service", "name": "cobranca-api", "team": "pagamentos", "kind": "http-api", "tier": "customer-facing", "goldenPath": "service-v3" },
+  { "type": "service", "name": "chat-gateway", "team": "atendimento", "kind": "http-api", "tier": "customer-facing", "goldenPath": "service-v3" },
+  { "type": "golden-path", "name": "service-v3", "description": "Serviço HTTP/worker/cron com CI, deploy em Kubernetes, métricas, logs e AGENTS.md. Único caminho suportado para novos serviços.", "supports": ["http-api", "worker", "cron"] },
+  { "type": "resource", "name": "postgres", "description": "PostgreSQL gerenciado, entregue como Secret", "sizes": ["small", "medium"] },
+  { "type": "resource", "name": "redis", "description": "Redis gerenciado", "sizes": ["small", "medium"] },
+  { "type": "resource", "name": "queue", "description": "Fila (RabbitMQ) gerenciada", "sizes": ["small", "medium"] }
+]

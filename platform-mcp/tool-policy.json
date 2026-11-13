@@ -1,0 +1,10 @@
+{
+  "comment": "Classificação de risco das ferramentas da plataforma. Avaliada pelo servidor, fora do loop de raciocínio do agente.",
+  "tools": {
+    "catalog_search":     { "risk": "read",        "approval": "none" },
+    "scaffold_service":   { "risk": "write",       "approval": "none", "audit": true },
+    "request_resource":   { "risk": "write",       "approval": "none", "audit": true },
+    "deploy_service":     { "risk": "write",       "envs": { "dev": { "approval": "none" }, "staging": { "approval": "none" }, "prod": { "approval": "pr-merge" } } },
+    "delete_environment": { "risk": "destructive", "approval": "owner", "requires": ["ticket"] }
+  }
+}

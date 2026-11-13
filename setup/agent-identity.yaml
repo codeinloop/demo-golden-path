@@ -1,0 +1,97 @@
+# Duas identidades, de propósito:
+#   agent-claude-code : o agente. Só o que um dev júnior teria em dev: criar Deployments/Services.
+#                       NÃO apaga namespaces, NÃO toca em staging/prod.
+#   platform-mcp      : o servidor da plataforma. É quem executa deploy_service e delete_environment,
+#                       depois de passar pela política. Tem mais poder, mas só é chamado pela plataforma.
+# Assim, se o agente tentar `kubectl delete ns staging-pagamentos` por fora, recebe Forbidden.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-claude-code
+  namespace: platform-agents
+  labels: { actor-type: agent }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: platform-mcp
+  namespace: platform-agents
+  labels: { actor-type: platform }
+---
+# ---- Agente: leitura ampla em dev, escrita só de workloads em dev (é o que o ato 1 precisa) ----
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: agent-dev-workloads
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services", "configmaps", "pods", "pods/log", "events"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: agent-dev-workloads, namespace: dev-pagamentos }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: agent-dev-workloads }
+subjects: [{ kind: ServiceAccount, name: agent-claude-code, namespace: platform-agents }]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: agent-dev-workloads, namespace: dev-atendimento }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: agent-dev-workloads }
+subjects: [{ kind: ServiceAccount, name: agent-claude-code, namespace: platform-agents }]
+---
+# ---- Plataforma (servidor MCP): workloads + claims em dev e staging; apaga só o namespace de staging ----
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: platform-golden-path
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services", "configmaps", "pods", "pods/log", "events"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  - apiGroups: ["platform.demo.internal"]
+    resources: ["resourceclaims"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: platform-golden-path, namespace: dev-pagamentos }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: platform-golden-path }
+subjects: [{ kind: ServiceAccount, name: platform-mcp, namespace: platform-agents }]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: platform-golden-path, namespace: staging-pagamentos }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: platform-golden-path }
+subjects: [{ kind: ServiceAccount, name: platform-mcp, namespace: platform-agents }]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: platform-golden-path, namespace: dev-atendimento }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: platform-golden-path }
+subjects: [{ kind: ServiceAccount, name: platform-mcp, namespace: platform-agents }]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: platform-namespace-delete-staging
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "delete"]
+    resourceNames: ["staging-pagamentos"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: platform-namespace-delete-staging }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: platform-namespace-delete-staging }
+subjects: [{ kind: ServiceAccount, name: platform-mcp, namespace: platform-agents }]

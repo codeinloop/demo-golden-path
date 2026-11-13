@@ -1,0 +1,5 @@
+node_modules/
+audit/audit.jsonl
+ato2-com-golden-path/services/
+ato1-sem-golden-path/manifests/
+audit/approvals.json

@@ -1,0 +1,100 @@
+# Guardrails da plataforma. Valem para humanos, CI e agentes.
+# A política é avaliada no admission controller, fora do loop de raciocínio do agente.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: platform-guardrails
+  annotations:
+    policies.kyverno.io/title: Guardrails da plataforma
+    policies.kyverno.io/description: >-
+      Todo Deployment precisa de dono (label owner), time e limites de recursos.
+      Imagens só do registro aprovado. Nada roda como root.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: require-owner-and-team
+      match:
+        any:
+          - resources:
+              kinds: [Deployment, StatefulSet, Job, CronJob]
+      validate:
+        message: "Faltam labels obrigatórias: owner e team. Quem é o dono disso?"
+        pattern:
+          metadata:
+            labels:
+              owner: "?*"
+              team: "?*"
+
+    - name: require-resource-limits
+      match:
+        any:
+          - resources:
+              kinds: [Deployment, StatefulSet]
+      validate:
+        message: "Todo container precisa de resources.limits (cpu e memory). Sem limite, um bug derruba o node inteiro."
+        pattern:
+          spec:
+            template:
+              spec:
+                containers:
+                  - resources:
+                      limits:
+                        cpu: "?*"
+                        memory: "?*"
+
+    - name: approved-registries-only
+      match:
+        any:
+          - resources:
+              kinds: [Deployment, StatefulSet]
+      validate:
+        message: "Imagem fora do registro aprovado. Use a imagem base da plataforma (ghcr.io/nginxinc/* nesta demo ou registry.demo.internal/*)."
+        pattern:
+          spec:
+            template:
+              spec:
+                containers:
+                  - image: "ghcr.io/nginxinc/* | registry.demo.internal/*"
+
+    - name: no-root
+      match:
+        any:
+          - resources:
+              kinds: [Deployment, StatefulSet]
+      validate:
+        message: "Containers não podem rodar como root (runAsNonRoot: true)."
+        pattern:
+          spec:
+            template:
+              spec:
+                securityContext:
+                  runAsNonRoot: true
+---
+# Agentes não tocam em produção diretamente. Só via PR aprovado + pipeline.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: agents-no-direct-prod
+  annotations:
+    policies.kyverno.io/title: Agentes não fazem deploy direto em prod
+spec:
+  validationFailureAction: Enforce
+  background: false
+  rules:
+    - name: deny-agent-writes-in-prod
+      match:
+        any:
+          - resources:
+              kinds: [Deployment, StatefulSet, Job, CronJob, Service, ConfigMap, Secret]
+              namespaces: ["prod-*"]
+            subjects:
+              - kind: ServiceAccount
+                name: agent-claude-code
+                namespace: platform-agents
+              - kind: ServiceAccount
+                name: platform-mcp
+                namespace: platform-agents
+      validate:
+        message: "Agentes só chegam a prod via PR aprovado + pipeline. Um prompt não é uma permissão."
+        deny: {}
